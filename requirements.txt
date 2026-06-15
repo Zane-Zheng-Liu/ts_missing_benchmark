@@ -1,0 +1,10 @@
+# GPU PyTorch is not pinned here (CPU wheels from PyPI break CUDA scripts).
+# For CUDA + PyPOTS imputation: pip install -r requirements-pytorch-cuda.txt
+# then pip install -r requirements.txt
+
+numpy
+pandas
+scikit-learn
+pyyaml
+matplotlib
+pypots

@@ -1,0 +1,21 @@
+seed: 2024
+
+data:
+  total_length: 1000
+  num_features: 1
+
+missingness:
+  protocol_version: v0.1
+  apply_to: history_only
+  type: point
+  ratio: 0.10
+
+imputation:
+  method: linear
+
+forecast:
+  lookback: 96
+  horizon: 96
+
+output:
+  save_dir: outputs

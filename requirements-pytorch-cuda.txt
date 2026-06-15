@@ -1,0 +1,16 @@
+# CUDA-enabled PyTorch for GPU imputation (BRITS / SAITS / CSDI).
+#
+# Install order:
+#   pip install -r requirements-pytorch-cuda.txt
+#   pip install -r requirements.txt
+#
+# Windows + NVIDIA Blackwell laptop GPUs (e.g. RTX 5060, CC/sm_120): stable cu126
+# wheels may expose cuda=True but kernel launches fail; use this nightly cu128 index.
+#
+# Other GPUs: you can switch to a stable index from https://pytorch.org/get-started/locally/
+# (e.g. cu126) and edit --index-url below.
+
+--index-url https://download.pytorch.org/whl/nightly/cu128
+torch
+torchvision
+torchaudio

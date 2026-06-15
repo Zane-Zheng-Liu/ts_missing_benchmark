@@ -1,0 +1,70 @@
+benchmark_run_schema:
+  version: benchmark_run_schema_v0.1
+  benchmark_name: TS-Missing-Bench
+
+run:
+  profile: benchmark_subset_quick
+  formal_benchmark: false
+  description: "Quick local subset profile for workflow validation."
+  progress_every_n: 1
+
+seed_list:
+  - 2024
+
+split:
+  train_ratio: 0.7
+  val_ratio: 0.1
+  test_ratio: 0.2
+
+forecast:
+  lookback: 96
+  horizon: 96
+
+missingness:
+  protocol_version: v0.1
+  apply_to: history_only
+  include_clean_reference: true
+  ratios:
+    - 0.10
+  types:
+    - type: point
+    - type: block
+      block_min: 4
+      block_max: 24
+
+experiment_grid:
+  protocols:
+    - fixed_imputer_forecasting
+  imputers:
+    - zero
+    - mean
+  models:
+    - last_value
+    - history_mean
+
+models:
+  official_runnable:
+    - last_value
+    - history_mean
+    - drift
+  placeholders:
+    - timer
+  excluded_future:
+    - chronos_bolt
+
+datasets:
+  - name: ETTh1_quick
+    csv_path: dataset/forecasting/ETTh1.csv
+    time_col: date
+    value_col: data
+    series_id_col: cols
+    series_selection:
+      strategy: explicit
+      series_list:
+        - OT
+
+output:
+  root_dir: outputs/benchmark_runs
+  summary_csv: summary.csv
+  detail_jsonl: detail_results.jsonl
+  seed_aggregated_summary_csv: summary_aggregated_over_seeds.csv

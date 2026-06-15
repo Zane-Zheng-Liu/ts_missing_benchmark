@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+logs/
+outputs/
+
+# Large generated CSVs (keep archives and originals tracked if present)
+dataset/**/preprocess_missing/**/*.csv
+dataset/**/not_missing/**/*.csv
+dataset/**/aligned/**/*.csv
+
+# Do not ignore dataset archives
+!dataset/**/*.zip
+!dataset/**/*.tar
+!dataset/**/*.tar.gz
+!dataset/**/*.gz
+!dataset/**/*.7z
+!dataset/**/*.rar
