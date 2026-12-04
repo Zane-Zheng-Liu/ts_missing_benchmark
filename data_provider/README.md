@@ -12,6 +12,11 @@ Offline pipeline for forecasting datasets under `dataset/forecasting/`.
 
 Run commands from the **repository root**.
 
+Dataset indexes (alongside CSV data):
+
+- `dataset/forecasting/METADATA.csv` — base dataset characteristics (16 rows)
+- `dataset/forecasting/DATA_REGISTRY.csv` — all CSV variants with `file_path` (rebuild via `build_existing_data_registry.py`)
+
 ## Examples
 
 ```bash

@@ -5,6 +5,9 @@
 numpy
 pandas
 scikit-learn
+scipy
+statsmodels
 pyyaml
 matplotlib
 pypots
+thop>=0.1.1

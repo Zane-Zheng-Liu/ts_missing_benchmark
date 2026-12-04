@@ -9,6 +9,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from data_provider.time_axis import assert_unique_timestamps
+
 
 SOURCE_ROOT = Path("dataset/forecasting/preprocess_missing/without_imputation")
 TARGET_ROOT = Path("dataset/forecasting/preprocess_missing/MF_imputation")
@@ -115,6 +117,7 @@ def impute_csv(
     random_state: int,
 ) -> dict:
     df = pd.read_csv(src, low_memory=False)
+    assert_unique_timestamps(df, time_col=TIME_COL, source=src)
     data_cols = [c for c in df.columns if c != TIME_COL] if TIME_COL in df.columns else list(df.columns)
 
     missing_before = int(df[data_cols].isna().to_numpy().sum()) if data_cols else 0
@@ -136,6 +139,7 @@ def impute_csv(
 
     missing_after = int(df[data_cols].isna().to_numpy().sum()) if data_cols else 0
 
+    assert_unique_timestamps(df, time_col=TIME_COL, source=dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(dst, index=False)
 

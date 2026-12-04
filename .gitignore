@@ -1,22 +1,44 @@
 .venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
+*.egg-info/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
 
+# Local datasets and generated data registries
+dataset/
+
+# Training/evaluation artifacts
 logs/
 outputs/
+checkpoints/
+backups/
+_exp3_upload_stage/
 
-# Large generated CSVs (keep archives and originals tracked if present)
-dataset/**/preprocess_missing/**/*.csv
-dataset/**/not_missing/**/*.csv
-dataset/**/aligned/**/*.csv
+# Model weights saved outside the standard checkpoint directory
+*.pth
+*.pt
+*.ckpt
 
-# Do not ignore dataset archives
-!dataset/**/*.zip
-!dataset/**/*.tar
-!dataset/**/*.tar.gz
-!dataset/**/*.gz
-!dataset/**/*.7z
-!dataset/**/*.rar
+# Local data/result transfer bundles
+/_exp3_data.tar
+/new4_models_sync.tar
+/exp6_records.tar.gz
+/exp6_ha_v2_records.tar.gz
+/*.tgz

@@ -1,0 +1,300 @@
+# Missing time-series forecasting benchmark rules (precomputed missing/imputation CSVs).
+# Dataset selection uses base_dataset names from METADATA.csv / DATA_REGISTRY.csv.
+# Do NOT hardcode file paths here.
+
+benchmark:
+  task: missing_forecasting_benchmark
+  version: v1.1
+  forecast_length: 96
+  seed: 2026
+  metrics:
+    - MSE
+    - MAE
+  normalization: true
+  multi_seed: false
+
+split:
+  train_ratio: 0.7
+  val_ratio: 0.1
+  test_ratio: 0.2
+
+# Display name -> registry base_dataset (METADATA.csv / DATA_REGISTRY.csv)
+dataset_aliases:
+  ETT_m1: ETTm1
+  Electricity: electricity
+  Weather: weather
+  Exchange Rate: exchange_rate
+  PhysioNet2012: PhysioNet2012
+  PhysioNet2019: PhysioNet2019
+  Air Quality: Air_Quality
+  Human Activity: Human_Activity
+
+# Registry field mapping for synthetic missing scenarios
+missing_scenario_registry:
+  Point Missing:
+    missing_type: point_missing
+    source_type: preprocess_missing
+    imputation_method: without_imputation
+  Row Missing:
+    missing_type: row_missing
+    source_type: preprocess_missing
+    imputation_method: without_imputation
+  Subsequence/Block Missing:
+    missing_type: subsequence_missing
+    source_type: preprocess_missing
+    imputation_method: without_imputation
+  Irregular Missing:
+    missing_type: Irregular_missing
+    source_type: preprocess_missing
+    imputation_method: without_imputation
+  Not Missing:
+    missing_type: ""
+    source_type: not_missing
+    imputation_method: none
+  Real observed missing:
+    missing_type: ""
+    source_type: natural_missing
+    imputation_method: none
+
+# Precomputed imputation methods for RQ2 (preprocessing, not forecasting models)
+imputation_methods:
+  Linear:
+    registry_imputation_method: Linear_imputation
+  KNN:
+    registry_imputation_method: KNN_imputation
+  SAITS:
+    registry_imputation_method: SAITS_imputation
+  CSDI:
+    registry_imputation_method: CSDI_imputation
+  rGAIN:
+    registry_imputation_method: rGAIN_imputation
+  BRITS:
+    registry_imputation_method: BRITS_imputation
+  GP-VAE:
+    registry_imputation_method: GP-VAE_imputation
+  Zero:
+    # On-disk / DATA_REGISTRY folder name is lowercase zero_imputation.
+    registry_imputation_method: zero_imputation
+  none:
+    registry_imputation_method: none
+
+model_groups_config: config/model_groups.yaml
+
+# Set this after EXP-1. Until then, dependent non-missing-aware runs are omitted.
+workflow:
+  exp_1_completed: true
+  best_imputation_method: SAITS
+  # Required for EXP-6 non-missing-aware (SAITS) runs to appear in the run list.
+  natural_missing_imputation_ready: true
+
+model_subsets:
+  selected_non_missing_models:
+    - dlinear
+    - patchtst
+    - itransformer
+    - timesnet
+    - timemixer
+    - softs
+    - vpnet
+    - sempo
+    - condygnet
+    - cgtfra
+    - timees
+
+research_questions:
+
+  exp_1:
+    id: exp_1
+    research_question: RQ2
+    purpose: >
+      Measure downstream forecasting sensitivity to imputation and select Best-IMP
+      by average MSE/MAE rank. Prefer Linear if differences are not significant.
+    datasets:
+      - ETT_m1
+      - Weather
+    missing_scenarios:
+      - Subsequence/Block Missing
+    missing_ratios:
+      - 0.3
+    lookbacks:
+      - 96
+    forecast_length: 96
+    seed: 2026
+    model_runs:
+      - model_group: non_missing_forecasting_models
+        imputation_methods:
+          - Linear
+          - KNN
+          - SAITS
+          - CSDI
+          - rGAIN
+          - BRITS
+          - GP-VAE
+        input_missing_handling: imputed_values_only
+
+  exp_2:
+    id: exp_2
+    research_question: shared_clean_baseline
+    purpose: >
+      Shared clean upper-bound control for scenario, ratio, and natural-missing
+      experiments; do not rerun separate clean baselines.
+    datasets:
+      - ETT_m1
+      - Electricity
+      - Weather
+      - Exchange Rate
+    missing_scenarios:
+      - Not Missing
+    missing_ratios:
+      - 0.0
+    lookbacks:
+      - 96
+      - 336
+    forecast_length: 96
+    seed: 2026
+    model_runs:
+      - model_group: missing_aware_forecasting_models
+        imputation: none
+        input_missing_handling: direct_nan_or_mask
+      - model_group: non_missing_forecasting_models
+        imputation: none
+        input_missing_handling: clean_values
+
+  exp_3:
+    id: exp_3
+    research_question: RQ1-1
+    purpose: >
+      Compare missing scenarios at fixed ratio 0.3. Missing-aware models consume
+      NaN/masks directly; non-missing-aware models use the Best-IMP selected by EXP-1.
+    datasets:
+      - ETT_m1
+      - Electricity
+      - Weather
+      - Exchange Rate
+    missing_scenarios:
+      - Point Missing
+      - Row Missing
+      - Subsequence/Block Missing
+      - Irregular Missing
+    missing_ratios:
+      - 0.3
+    lookbacks:
+      - 96
+      - 336
+    forecast_length: 96
+    seed: 2026
+    model_runs:
+      - model_group: missing_aware_forecasting_models
+        requires_workflow_flags:
+          - exp_1_completed
+        imputation: none
+        input_missing_handling: direct_nan_or_mask
+      - model_group: non_missing_forecasting_models
+        model_subset: selected_non_missing_models
+        requires_workflow_flags:
+          - exp_1_completed
+        requires_best_imputation: true
+        imputation: Best-IMP
+        input_missing_handling: imputed_values_only
+
+  exp_4:
+    id: exp_4
+    research_question: RQ1-2
+    purpose: >
+      Compare missing ratios under Subsequence/Block Missing. Missing-aware models
+      consume NaN/masks directly; non-missing-aware models use Best-IMP.
+    datasets:
+      - ETT_m1
+      - Electricity
+      - Weather
+      - Exchange Rate
+    missing_scenarios:
+      - Subsequence/Block Missing
+    missing_ratios:
+      - 0.1
+      - 0.3
+      - 0.5
+      - 0.7
+    lookbacks:
+      - 96
+      - 336
+    forecast_length: 96
+    seed: 2026
+    model_runs:
+      - model_group: missing_aware_forecasting_models
+        requires_workflow_flags:
+          - exp_1_completed
+        imputation: none
+        input_missing_handling: direct_nan_or_mask
+      - model_group: non_missing_forecasting_models
+        model_subset: selected_non_missing_models
+        requires_workflow_flags:
+          - exp_1_completed
+        requires_best_imputation: true
+        imputation: Best-IMP
+        input_missing_handling: imputed_values_only
+
+  exp_5:
+    id: exp_5
+    research_question: RQ1-2
+    purpose: >
+      Zero-imputation lower-quality reference for eleven selected
+      non-missing-aware models; not part of the main fair comparison.
+      Train/predict on zero_imputation CSVs; score MSE/MAE vs clean not_missing.
+    datasets:
+      - ETT_m1
+      - Electricity
+      - Weather
+      - Exchange Rate
+    missing_scenarios:
+      - Subsequence/Block Missing
+    missing_ratios:
+      - 0.1
+      - 0.3
+      - 0.5
+      - 0.7
+    lookbacks:
+      - 96
+      - 336
+    forecast_length: 96
+    seed: 2026
+    model_runs:
+      - model_group: non_missing_forecasting_models
+        model_subset: selected_non_missing_models
+        imputation: Zero
+        input_missing_handling: imputed_values_only
+
+  exp_6:
+    id: exp_6
+    research_question: RQ1/RQ3
+    purpose: >
+      External validation on datasets with naturally observed missing values.
+      Missing-aware models consume NaN/masks directly; non-missing-aware models
+      use Best-IMP.
+    datasets:
+      - PhysioNet2012
+      - Air Quality
+      - Human Activity
+    missing_scenarios:
+      - Real observed missing
+    missing_ratios: natural
+    lookbacks:
+      - 96
+      - 336
+    forecast_length: 96
+    seed: 2026
+    model_runs:
+      - model_group: missing_aware_forecasting_models
+        requires_workflow_flags:
+          - exp_1_completed
+        imputation: none
+        input_missing_handling: direct_nan_or_mask
+      - model_group: non_missing_forecasting_models
+        model_subset: selected_non_missing_models
+        requires_workflow_flags:
+          - exp_1_completed
+          - natural_missing_imputation_ready
+        requires_best_imputation: true
+        registry_source_type: natural_missing_imputed
+        imputation: Best-IMP
+        input_missing_handling: imputed_values_only

@@ -4,16 +4,20 @@ Time-series forecasting benchmark under missing historical observations.
 
 ## Project layout
 
+Inspired by [TFB](https://github.com/decisionintelligence/TFB), adapted for missing-data forecasting:
+
 | Directory | Role | Status |
 |-----------|------|--------|
-| [`data_provider/`](data_provider/) | Offline pipeline: preprocess → missing injection → batch imputation | **Implemented** |
-| [`dataset/`](dataset/) | Raw and derived CSVs (and archives); not modified by layout refactor | Data |
-| [`exp/`](exp/) | Runtime benchmark v0.1 (on-the-fly missing + simple imputers + naive models) | WIP |
-| [`scripts/`](scripts/) | Thin CLI wrappers | Entry points |
-| [`models/`](models/), [`layers/`](layers/), [`utils/`](utils/) | Placeholders for future forecasting code | Planned |
+| [`ts_missing_benchmark/`](ts_missing_benchmark/) | Core benchmark package (data, missingness, imputation, forecasting, evaluation) | WIP |
+| [`config/`](config/) | Benchmark YAML configs (`benchmark_missing_forecasting.yaml`, `model_groups.yaml`) | Active |
+| [`scripts/`](scripts/) | CLI entry points (`run_benchmark.py`, `tools/`) | Active |
+| [`data_provider/`](data_provider/) | Offline pipeline: preprocess → missing injection → batch imputation | Implemented |
+| [`characteristics_extractor/`](characteristics_extractor/) | Dataset characteristic computation → `METADATA.csv` | Implemented |
+| [`dataset/`](dataset/) | Raw and derived CSVs; see `dataset/forecasting/METADATA.csv` | Data |
+| [`models/`](models/), [`layers/`](layers/), [`utils/`](utils/) | Placeholders for future forecasting models | Planned |
 | [`outputs/`](outputs/) | Benchmark run artifacts | Generated |
-| [`logs/`](logs/) | Batch job logs (e.g. CSDI, GP-VAE) | Generated |
-| [`tests/`](tests/) | Unit tests for `exp/` package | |
+| [`logs/`](logs/) | Batch job logs | Generated |
+| [`tests/`](tests/) | Unit tests | |
 
 ### Data pipeline (`data_provider`)
 
@@ -21,16 +25,23 @@ Time-series forecasting benchmark under missing historical observations.
 dataset/forecasting/original/
         → (preprocess) → not_missing/
         → (missing/)   → preprocess_missing/without_imputation/
-        → (imputation/)→ preprocess_missing/{Method}_imputation/
+        → (imputation/)→ preprocess_missing/{method}_imputation/
 ```
 
 See [`data_provider/README.md`](data_provider/README.md) for commands.
 
-### Benchmark (`exp`)
+Benchmark experiments use `not_missing/`, `dataset_with_natural_missing/`, and
+`preprocess_missing/` as runtime data sources. `original/` is kept only as
+offline source/archive for preprocessing reproducibility.
 
-Configs live under `exp/configs/`. Outputs go to `outputs/benchmark_runs/<schema>/<profile>/<run_id>/`.
+### Data entry (current)
 
-This path is **not** yet connected to `preprocess_missing/` CSVs.
+Experiments load datasets through `LocalDataSource` and `dataset/forecasting/DATA_REGISTRY.csv`.
+Rebuild the registry after data changes:
+
+```bash
+python build_existing_data_registry.py
+```
 
 ## Requirements
 
@@ -39,6 +50,14 @@ pip install -r requirements.txt
 # GPU imputers (BRITS, SAITS, CSDI, GP-VAE, rGAIN):
 pip install -r requirements-pytorch-cuda.txt
 ```
+
+## Dataset metadata
+
+```bash
+python characteristics_extractor/build_metadata.py
+```
+
+Writes `dataset/forecasting/METADATA.csv` with frequency, length, trend, seasonality, stationarity, and related characteristics.
 
 ## Data provider — examples
 
@@ -50,34 +69,30 @@ python data_provider/imputation/Zero_imputation.py
 python data_provider/imputation/GP-VAE_imputation.py --device cuda --overwrite
 ```
 
-## Benchmark v0.1 — examples
+### Benchmark config & run list
+
+Rules are defined in `config/benchmark_missing_forecasting.yaml` and `config/model_groups.yaml`.
 
 ```bash
-python exp/run_benchmark.py --config exp/configs/benchmark_v0_1_local.yaml
-# or
-python scripts/run_benchmark.py --config exp/configs/benchmark_v0_1_local.yaml
+python scripts/benchmark/sanity_check_benchmark_config.py
+python scripts/benchmark/generate_run_list.py
 ```
 
-Configs:
+Generates `outputs/benchmark_run_lists/missing_forecasting_runs.csv` without loading data or training.
 
-- `exp/configs/benchmark_v0_1_local.yaml` — quick local sanity
-- `exp/configs/benchmark_v0_1_subset_quick.yaml` — fast subset check
-- `exp/configs/benchmark_v0_1_subset.yaml` — local subset
-- `exp/configs/benchmark_v0_1_full.yaml` — full server run
+### Formal training and evaluation
 
-### v0.1 mandatory settings (formal runs)
-
-- **Protocols:** `fixed_imputer_forecasting`
-- **Missingness:** types `point`, `block`; ratios `0.05`–`0.30` (+ clean `0.0`); history only
-- **Imputers:** `zero`, `mean`, `linear`, `forward_fill`
-- **Models:** `last_value`, `history_mean`, `drift`
-
-### Analysis / plots
+Training uses chronological 7:1:2 splits, seed 2026, horizon 96, validation-MSE
+early stopping, and model-specific settings from `config/model_training.yaml`.
 
 ```bash
-python exp/tools/analyze_experiment_results.py --input outputs/benchmark_runs/benchmark_run_schema_v0.1/benchmark_subset/<run_id>/results/summary.csv
-python exp/tools/plot_experiment_results.py --input outputs/benchmark_runs/benchmark_run_schema_v0.1/benchmark_subset/<run_id>/results/summary.csv
+python scripts/benchmark/train_forecasters.py --experiment-ids exp_1 exp_2 --device cuda
+python scripts/run_benchmark.py --data-set-name rq2 --model-name dlinear mixlinear
 ```
+
+The trainer registers one checkpoint per model, dataset, lookback, horizon, and
+seed in `checkpoints/forecasting_manifest.csv`. Formal evaluation requires these
+checkpoints; `--allow-untrained` is available only for debugging.
 
 ## Tests
 

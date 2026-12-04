@@ -9,7 +9,7 @@ import yaml
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_ROOT = PROJECT_ROOT / "exp"
+SRC_ROOT = PROJECT_ROOT
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
@@ -50,8 +50,8 @@ def _base_config(csv_path: Path) -> dict:
         },
         "models": {
             "official_runnable": ["last_value"],
-            "placeholders": ["timer"],
-            "excluded_future": ["chronos_bolt"],
+            "placeholders": ["placeholder_model"],
+            "excluded_future": [],
         },
         "datasets": [
             {
@@ -88,7 +88,7 @@ class BenchmarkSchemaTests(unittest.TestCase):
             cfg_path = Path(tmp_dir) / "cfg.yaml"
             csv_path.write_text(csv_text, encoding="utf-8")
             cfg = _base_config(csv_path)
-            cfg["experiment_grid"]["models"] = ["timer"]
+            cfg["experiment_grid"]["models"] = ["placeholder_model"]
             cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
 
             with self.assertRaisesRegex(ValueError, "placeholder models"):

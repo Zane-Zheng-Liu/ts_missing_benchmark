@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 from pygrinder import mcar
 
+from data_provider.time_axis import assert_unique_timestamps
+
 
 SOURCE_DIR = Path("dataset/forecasting/not_missing")
 TARGET_ROOT = Path("dataset/forecasting/preprocess_missing/without_imputation/point_missing")
@@ -36,6 +38,7 @@ def inject_mcar(src: Path, dst: Path, ratio: float, seed: int) -> dict:
     df = pd.read_csv(src, low_memory=False)
     if TIME_COL not in df.columns:
         raise ValueError(f"{src.name}: missing {TIME_COL!r} column")
+    assert_unique_timestamps(df, time_col=TIME_COL, source=src)
 
     value_cols = [c for c in df.columns if c != TIME_COL]
     values = df[value_cols].to_numpy(dtype=float, copy=True)
@@ -45,6 +48,7 @@ def inject_mcar(src: Path, dst: Path, ratio: float, seed: int) -> dict:
 
     out = df.copy()
     out[value_cols] = corrupted
+    assert_unique_timestamps(out, time_col=TIME_COL, source=dst)
 
     dst.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(dst, index=False)

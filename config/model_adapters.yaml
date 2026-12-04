@@ -1,0 +1,250 @@
+forecasting_models:
+  # Path rule:
+  # - relative path => resolved from repository root
+  # - absolute path => used directly
+  s4m:
+    # Official implementation: https://github.com/WINTERWEEL/S4M (s4m/)
+    # Must provide trained checkpoint path before running benchmark.
+    checkpoint_path: checkpoints/s4m/ETTm1_96_96/checkpoint.pth
+    repo_root: external/S4M/s4m
+    device: cuda:0
+    # Official default-aligned key hyperparameters
+    d_model: 256
+    d_ff: 256
+    e_layers: 8
+    dropout: 0.1
+    n_heads: 8
+    en_conv_hidden_size: 256
+    short_len: 32
+    K: 10
+    M: 50
+    topK: 20
+    topM: 100
+    memory_size: 200
+    per_mem_size: 5
+    momentum: 0.99
+    thres1: 0.95
+    thres2: 0.6
+    fillna: mean
+  mixlinear:
+    device: cpu
+    period_len: 24
+    lpf: 1
+    alpha: 0.95
+    # checkpoint_path: checkpoints/ETTh1_720_96/checkpoint.pth
+  dlinear:
+    device: cpu
+    kernel_size: 25
+    individual: false
+    # checkpoint_path: checkpoints/dlinear/ETTh1_96_96/checkpoint.pth
+  softs:
+    # SOFTS (NeurIPS 2024) — Series-cOre Fused Time Series; non-missing-aware
+    # https://github.com/Secilia-Cxy/SOFTS
+    device: cpu
+    d_model: 128
+    d_core: 64
+    d_ff: 128
+    e_layers: 2
+    dropout: 0.05
+    use_norm: true
+    # checkpoint_path: checkpoints/forecasting/softs/...
+  timesnet:
+    # TimesNet (ICLR 2023) — TimesBlock 2D variation; non-missing-aware
+    # https://github.com/thuml/TimesNet
+    device: cpu
+    d_model: 64
+    d_ff: 64
+    e_layers: 2
+    top_k: 5
+    num_kernels: 6
+    dropout: 0.1
+    # checkpoint_path: checkpoints/forecasting/timesnet/...
+  patchtst:
+    # PatchTST (ICLR 2023) — channel-independent patch Transformer
+    # https://github.com/yuqinie98/PatchTST
+    device: cpu
+    patch_len: 16
+    stride: 8
+    d_model: 128
+    n_heads: 4
+    e_layers: 2
+    d_ff: 256
+    dropout: 0.1
+    # checkpoint_path: checkpoints/forecasting/patchtst/...
+  itransformer:
+    # iTransformer (ICLR 2024) — inverted Transformer; non-missing-aware
+    # https://github.com/thuml/iTransformer
+    device: cpu
+    d_model: 128
+    n_heads: 4
+    e_layers: 2
+    d_ff: 256
+    dropout: 0.1
+    # checkpoint_path: checkpoints/forecasting/itransformer/...
+  timemixer:
+    # TimeMixer (ICLR 2024) — multiscale PDM+FMM; non-missing-aware
+    # https://github.com/kwuking/TimeMixer
+    device: cpu
+    d_model: 32
+    d_ff: 64
+    e_layers: 2
+    dropout: 0.1
+    moving_avg: 25
+    down_sampling_layers: 2
+    down_sampling_window: 2
+    use_norm: true
+    # checkpoint_path: checkpoints/forecasting/timemixer/...
+  timebridge:
+    # https://github.com/Hank0626/TimeBridge — in-repo PyTorch implementation
+    device: cpu
+    patch_len: 16
+    d_model: 128
+    d_ff: 256
+    n_heads: 8
+    e_layers: 2
+    c_layers: 1
+    dropout: 0.1
+    moving_avg: 25
+    # checkpoint_path: checkpoints/timebridge/ETTm1_96_96/checkpoint.pth
+  vpnet:
+    # https://github.com/iuaku/VPNet — in-repo PyTorch implementation
+    device: cpu
+    patch_len: 16
+    latent_dim: 128
+    n_blocks: 2
+    kernel_var: 3
+    kernel_patch: 3
+    ff_ratio: 2
+    dropout: 0.1
+    # checkpoint_path: checkpoints/vpnet/ETTh1_96_96/checkpoint.pth
+  srsnet:
+    # https://github.com/decisionintelligence/SRSNet — in-repo PyTorch implementation
+    device: cpu
+    patch_len: 16
+    stride: 8
+    d_model: 128
+    scorer_hidden: 128
+    # checkpoint_path: checkpoints/srsnet/ETTh1_96_96/checkpoint.pth
+  phat:
+    # PHAT: Period Heterogeneity-Aware Transformer — in-repo PyTorch implementation
+    device: cpu
+    period: 24
+    d_model: 128
+    n_layers: 2
+    dropout: 0.1
+    # checkpoint_path: checkpoints/phat/ETTh1_96_96/checkpoint.pth
+  ode_rnn:
+    # ODE-RNN (Rubanova et al., 2019) — missing-aware, in-repo PyTorch implementation
+    device: cpu
+    hidden_dim: 64
+    ode_hidden: 64
+    n_ode_steps: 2
+    # checkpoint_path: checkpoints/ode_rnn/PhysioNet2012_96_96/checkpoint.pth
+  channel_tokenformer:
+    # ChannelTokenFormer (ICLR 2026) — missing-aware, in-repo PyTorch implementation
+    device: cpu
+    patch_len: 16
+    d_model: 128
+    n_heads: 4
+    e_layers: 2
+    d_ff: 256
+    n_channel_tokens: 1
+    dropout: 0.1
+    # checkpoint_path: checkpoints/channel_tokenformer/ETTm1_96_96/checkpoint.pth
+  astg:
+    # ASTGI (ICLR 2026) — Adaptive Spatio-Temporal Graph Interactions; missing-aware
+    # https://github.com/decisionintelligence/ASTGI
+    device: cpu
+    d_model: 128
+    d_channel: 32
+    d_time: 32
+    n_layers: 2
+    knn: 16
+    max_points: 512
+    dropout: 0.1
+    # checkpoint_path: checkpoints/forecasting/astg/...
+  moses:
+    # MOSES (ICLR 2026) — Mixtures of Separable Flows; missing-aware point-forecast mean
+    # https://github.com/yalavarthivk/separable_flows
+    device: cpu
+    d_model: 64
+    n_heads: 2
+    n_layers: 1
+    n_components: 3
+    max_points: 512
+    dropout: 0.1
+    # checkpoint_path: checkpoints/forecasting/moses/...
+  timeperceiver:
+    # TimePerceiver (NeurIPS 2025) — latent-bottleneck encoder-decoder; missing-aware
+    # https://github.com/efficient-learning-lab/TimePerceiver
+    device: cpu
+    patch_len: 16
+    d_model: 128
+    d_ff: 256
+    n_heads: 4
+    num_latents: 16
+    latent_dim: 64
+    latent_d_ff: 128
+    num_latent_blocks: 1
+    dropout: 0.1
+    # checkpoint_path: checkpoints/forecasting/timeperceiver/...
+  sempo:
+    # checkpoint_path is injected from checkpoints/forecasting/sempo/...
+    repo_root: external/SEMPO
+    device: cpu
+    patch_len: 64
+    stride: 64
+    d_model: 256
+    n_heads: 2
+    e_layers: 3
+    d_layers: 3
+    d_ff: 128
+    dropout: 0.1
+    domain_len: 128
+    horizon_lengths: [1, 96, 192, 336, 720]
+  condygnet:
+    # https://github.com/constli67/ConDyGNet
+    repo_root: external/ConDyGNet
+    device: cpu
+    d_model: 128
+    d_ff: 128
+    e_layers: 2
+    n_heads: 8
+    dropout: 0.3
+    patch_len: 4
+    R: 3
+    top_k: 0.3
+    mp_layers: 2
+    mp_beta: 0.2
+  cgtfra:
+    # https://github.com/05Pikachu24/Consistent-CGTFra (full CGTFra/)
+    repo_root: external/Consistent-CGTFra/CGTFra
+    device: cpu
+    d_model: 192
+    d_ff: 256
+    e_layers: 1
+    n_heads: 8
+    factor: 1
+    dropout: 0.1
+    activation: gelu
+    use_norm: true
+    class_strategy: projection
+    nodedim: 10
+    hops: 2
+    gcn_dropout: 0.2
+    dropout_output: 0.2
+    dropout_newadd: 0.2
+    Lambda: 1.0
+    loss_type: kl
+  timees:
+    # https://github.com/wwy155/TimeES (deterministic ForecastBase only)
+    repo_root: external/TimeES
+    device: cpu
+    hidden_dim: 512
+    M: 96
+    energy_ratio: 0.9
+    t_emb: true
+    tc_emb: false
+    use_norm: true
+    fast_build: true
+    backbone: linear

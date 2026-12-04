@@ -21,6 +21,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from data_provider.time_axis import assert_unique_timestamps
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
@@ -420,6 +422,7 @@ def process_one_csv(
 ) -> dict:
     """Returns stats dict with keys: kind, rows, numeric_features, missing_ratio, final_loss, error, fallback."""
     df = pd.read_csv(src, low_memory=False)
+    assert_unique_timestamps(df, time_col=TIME_COL, source=src)
     data_cols = [c for c in df.columns if c != TIME_COL] if TIME_COL in df.columns else list(df.columns)
 
     n_rows = len(df)
@@ -508,6 +511,7 @@ def process_one_csv(
     df[data_cols] = imputed_values
 
     missing_after = int(df[data_cols].isna().to_numpy().sum())
+    assert_unique_timestamps(df, time_col=TIME_COL, source=dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(dst, index=False)
 

@@ -1,0 +1,360 @@
+# Shared training protocol for forecasting checkpoints.
+# Fairness rules (all models):
+#   seed=2026, horizon=96, split=7:1:2, loss=MSE, Adam,
+#   select best checkpoint by validation MSE, report MSE/MAE.
+# Model-specific lr/epochs follow official defaults when available, else S4M-aligned.
+#
+# Experiment separation:
+#   EXP-2 = clean baseline training+eval on not_missing CSVs.
+#   EXP-1 = train+predict on each precomputed imputed CSV
+#           (ratio 0.3 × 7 imputers × ETTm1/weather); checkpoints are
+#           keyed by imputation_method and must not reuse EXP-2 clean weights.
+
+training_protocol:
+  seed: 2026
+  horizon: 96
+  lookbacks: [96, 336]
+  split:
+    train_ratio: 0.7
+    val_ratio: 0.1
+    test_ratio: 0.2
+  loss: MSE
+  selection_metric: MSE
+  report_metrics: [MSE, MAE]
+  checkpoint_root: checkpoints/forecasting
+  checkpoint_manifest: checkpoints/forecasting_manifest.csv
+  normalization: train_partition_only
+  training_source: clean
+  training_data_dir: dataset/forecasting/not_missing
+
+experiment_scope:
+  # Clean upper-bound / shared control (Image EXP-2).
+  exp_2:
+    phase: train_clean
+    datasets: [ETTm1, electricity, weather, exchange_rate]
+    lookbacks: [96, 336]
+    model_groups:
+      - missing_aware_forecasting_models
+      - non_missing_forecasting_models
+  # EXP-1: retrain on each imputed CSV, then evaluate on the same CSV.
+  exp_1:
+    phase: train_imputed
+    note: >
+      Train+predict on preprocess_missing/{Linear,KNN,SAITS,CSDI,rGAIN,BRITS,GP-VAE}_imputation/
+      block_missing/subsequence_missing/ratio_0.3 for ETTm1 and weather.
+      Checkpoints live under checkpoints/forecasting/{model}/{dataset}/{imputer}/.
+      Full eval grid: config/benchmark_missing_forecasting.yaml research_questions.exp_1.
+    datasets: [ETTm1, weather]
+    lookbacks: [96]
+    missing_ratio: 0.3
+    missing_type: subsequence_missing
+    imputation_methods: [Linear, KNN, SAITS, CSDI, rGAIN, BRITS, GP-VAE]
+    model_group: non_missing_forecasting_models
+  # EXP-5: Zero-imputation control (selected non-missing models × ratios).
+  # Checkpoints: checkpoints/forecasting/{model}/{dataset}/zero_imputation/ratio_{r}/
+  exp_5:
+    phase: train_imputed
+    datasets: [ETTm1, electricity, weather, exchange_rate]
+    lookbacks: [96, 336]
+    missing_ratios: [0.1, 0.3, 0.5, 0.7]
+    missing_type: subsequence_missing
+    imputation_methods: [Zero]
+    model_ids:
+      - dlinear
+      - patchtst
+      - itransformer
+      - timesnet
+      - timemixer
+      - softs
+      - vpnet
+      - sempo
+      - condygnet
+      - cgtfra
+      - timees
+  # EXP-3: fixed ratio 0.3 × 4 missing scenarios.
+  # Non-missing models train on SAITS-imputed CSVs; missing-aware on without_imputation.
+  # Checkpoints: checkpoints/forecasting/{model}/{dataset}/{missing_type}/{imputer}/ratio_0.3/
+  # Process logging: train_forecasters auto-sets require_epoch_history for exp_3;
+  # each run writes epoch_history into sidecar .json and .history.csv.
+  exp_3:
+    phase: train_imputed
+    datasets: [ETTm1, electricity, weather, exchange_rate]
+    lookbacks: [96, 336]
+    missing_ratios: [0.3]
+    missing_types:
+      - point_missing
+      - row_missing
+      - subsequence_missing
+      - Irregular_missing
+    tracks:
+      - name: saits_non_missing
+        imputation_methods: [SAITS]
+        model_ids:
+          - dlinear
+          - patchtst
+          - itransformer
+          - timesnet
+          - timemixer
+          - softs
+          - vpnet
+          - sempo
+          - condygnet
+          - cgtfra
+          - timees
+      - name: raw_missing_aware
+        imputation_methods: [without_imputation]
+        model_ids:
+          - channel_tokenformer
+          - astg
+          - moses
+          - timeperceiver
+          - ode_rnn
+          - s4m
+  exp_4:
+    phase: train_imputed
+    datasets: [ETTm1, electricity, weather, exchange_rate]
+    lookbacks: [96, 336]
+    missing_ratios: [0.1, 0.3, 0.5, 0.7]
+    missing_types: [subsequence_missing]
+    tracks:
+      - name: saits_non_missing
+        imputation_methods: [SAITS]
+        model_ids:
+          - dlinear
+          - patchtst
+          - itransformer
+          - timesnet
+          - timemixer
+          - softs
+          - vpnet
+          - sempo
+          - condygnet
+          - cgtfra
+          - timees
+      - name: raw_missing_aware
+        imputation_methods: [without_imputation]
+        model_ids:
+          - channel_tokenformer
+          - astg
+          - moses
+          - timeperceiver
+          - ode_rnn
+          - s4m
+  # EXP-6: naturally missing datasets. Missing-aware models train on raw NaNs;
+  # non-missing models train on SAITS-imputed CSVs. Test scoring uses observed GT only.
+  # Checkpoints: .../{dataset}/lookback_*.pth (aware) and .../{dataset}/SAITS_imputation/lookback_*.pth
+  exp_6:
+    phase: train_imputed
+    datasets: [PhysioNet2012, Air_Quality, Human_Activity]
+    lookbacks: [96, 336]
+    tracks:
+      - name: saits_non_missing
+        source_type: natural_missing_imputed
+        imputation_methods: [SAITS]
+        model_ids:
+          - dlinear
+          - patchtst
+          - itransformer
+          - timesnet
+          - timemixer
+          - softs
+          - vpnet
+          - sempo
+          - condygnet
+          - cgtfra
+          - timees
+      - name: raw_missing_aware
+        source_type: natural_missing
+        imputation_methods: [none]
+        model_ids:
+          - channel_tokenformer
+          - astg
+          - moses
+          - timeperceiver
+          - ode_rnn
+          - s4m
+
+common:
+  device: cpu
+  optimizer: Adam
+  batch_size: 64
+  max_epochs: 30
+  patience: 5
+  min_delta: 0.0
+  weight_decay: 0.0
+  gradient_clip: 1.0
+
+models:
+  # DLinear (AAAI 2023 / Time-Series-Library defaults): short schedule, lr=0.005
+  dlinear:
+    backend: in_repo
+    learning_rate: 0.005
+    batch_size: 64
+    max_epochs: 10
+    patience: 3
+
+  # SOFTS (NeurIPS 2024): MLP + STAR; Adam lr~1e-3 under shared protocol
+  # batch_size=1: 8GB GPU OOM even at batch=8 once CUDA state is stressed
+  softs:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 1
+    max_epochs: 30
+    patience: 5
+
+  # TimesNet (ICLR 2023): TimesBlock + Inception; Adam lr~1e-3
+  timesnet:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 32
+    max_epochs: 30
+    patience: 5
+
+  # PatchTST (ICLR 2023): patch Transformer; Adam lr~1e-4 common
+  patchtst:
+    backend: in_repo
+    learning_rate: 0.0001
+    batch_size: 32
+    max_epochs: 30
+    patience: 5
+
+  # iTransformer (ICLR 2024): inverted Transformer; Adam lr~1e-4
+  itransformer:
+    backend: in_repo
+    learning_rate: 0.0001
+    batch_size: 32
+    max_epochs: 30
+    patience: 5
+
+  # TimeMixer (ICLR 2024): multiscale MLP; Adam lr~1e-3
+  timemixer:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 32
+    max_epochs: 30
+    patience: 5
+
+  # MixLinear: MLP/linear family; align schedule with common protocol, lr=1e-3
+  mixlinear:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 64
+    max_epochs: 30
+    patience: 5
+
+  # SRSNet (NeurIPS 2025): lightweight SRS+MLP; lr=1e-3
+  # batch_size=8: electricity OOM on 8GB at batch=64 (also after CUDA poison)
+  srsnet:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 8
+    max_epochs: 30
+    patience: 5
+
+  # TimeBridge (ICML 2025): official uses 100 epochs and Adam lr in {1e-3,1e-4,5e-4}
+  timebridge:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 32
+    max_epochs: 100
+    patience: 10
+
+  # VPNet (ICLR 2026): Adam lr=1e-3
+  vpnet:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 64
+    max_epochs: 30
+    patience: 5
+
+  # PHAT: Transformer-scale; Adam lr=1e-3 under shared protocol
+  # batch_size=1: electricity lb336 still OOM on 8GB at batch=8
+  phat:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 1
+    max_epochs: 30
+    patience: 5
+
+  # ODE-RNN (NeurIPS 2019): continuous-time GRU; longer schedule for ODE dynamics
+  ode_rnn:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 64
+    max_epochs: 50
+    patience: 5
+
+  # ChannelTokenFormer (ICLR 2026): official uses Adam, max 10 epochs; lr~1e-4 on ETT
+  # batch_size=1: electricity lookback=336 OOM on 8GB at batch=32 (~24GiB attn alloc)
+  channel_tokenformer:
+    backend: in_repo
+    learning_rate: 0.0001
+    batch_size: 1
+    max_epochs: 10
+    patience: 3
+
+  # ASTGI (ICLR 2026): graph over observed points; modest schedule for kNN GNN
+  # batch_size=1: high-channel datasets (e.g. electricity) OOM on 8GB GPUs at larger batches
+  astg:
+    backend: in_repo
+    learning_rate: 0.0001
+    batch_size: 1
+    max_epochs: 30
+    patience: 5
+
+  # MOSES (ICLR 2026): mixture encoder; Adam lr=1e-3 in paper; shared MSE protocol
+  moses:
+    backend: in_repo
+    learning_rate: 0.001
+    batch_size: 32
+    max_epochs: 30
+    patience: 5
+
+  # TimePerceiver (NeurIPS 2025): latent bottleneck Transformer; compact schedule
+  timeperceiver:
+    backend: in_repo
+    learning_rate: 0.0001
+    batch_size: 32
+    max_epochs: 30
+    patience: 5
+
+  # S4M: official repo training wrapper (config/s4m_training.yaml)
+  s4m:
+    backend: official
+    config: config/s4m_training.yaml
+
+  # SEMPO (NeurIPS 2025): official architecture, shared MSE protocol.
+  # batch_size=8: d_model=256; drop to 1 if electricity OOM.
+  sempo:
+    backend: in_repo
+    learning_rate: 0.0001
+    batch_size: 8
+    max_epochs: 30
+    patience: 5
+
+  # ConDyGNet: dynamic graph; official ETTm1 lr=1e-4, patch_len=4
+  # batch_size=8 is the shared default. Temporarily lower only for failed OOM runs.
+  condygnet:
+    backend: in_repo
+    learning_rate: 0.0001
+    batch_size: 8
+    max_epochs: 30
+    patience: 5
+
+  # CGTFra: train with official L1+CAL (Lambda=1, loss_type=kl); val/select MSE
+  cgtfra:
+    backend: in_repo
+    learning_rate: 0.0005
+    batch_size: 32
+    max_epochs: 30
+    patience: 5
+    Lambda: 1.0
+    loss_type: kl
+
+  # TimeES: deterministic forecast only; official MultivariateForecast defaults
+  timees:
+    backend: in_repo
+    learning_rate: 0.0001
+    batch_size: 32
+    max_epochs: 30
+    patience: 5

@@ -97,7 +97,14 @@ def align_dataset(plan: Plan, src: Path, dst: Path) -> dict:
         inserts[plan.time_col] = _format_time(inserts["_dt"], plan)
         df = pd.concat([df, inserts[df.columns]], ignore_index=True)
 
-    df = df.sort_values("_dt").reset_index(drop=True).drop(columns=["_dt"])
+    df = df.sort_values("_dt").reset_index(drop=True)
+    n_dup = int(df["_dt"].duplicated().sum())
+    if n_dup:
+        raise ValueError(
+            f"{src.name}: alignment produced {n_dup} duplicated timestamps; "
+            "refusing to write. Check gap-insert logic / source duplicates."
+        )
+    df = df.drop(columns=["_dt"])
 
     dst.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(dst, index=False)

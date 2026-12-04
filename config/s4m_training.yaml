@@ -1,0 +1,40 @@
+s4m_training:
+  seed: 2026
+  # Official repo and entrypoint
+  repo_root: external/S4M/s4m
+  run_script: run.py
+  # Official default-aligned training args (from WINTERWEEL/S4M run.py + README example)
+  defaults:
+    model: S4M
+    data: custom4
+    features: M
+    d_model: 256
+    e_layers: 8
+    d_ff: 256
+    n_heads: 8
+    dropout: 0.1
+    en_conv_hidden_size: 256
+    per_mem_size: 5
+    topK: 20
+    thres1: 0.95
+    thres2: 0.6
+    M: 50
+    memory_size: 200
+    momentum: 0.99
+    short_len: 32
+    num_pattn: 30
+    num_dG: 1
+    encoder_type: 3
+    memnet: 13
+    mem_type: 3
+    mean_type: global_mean
+    fillna: mean
+    loss: MSE
+    lradj: type1
+  training:
+    train_epochs: 15
+    # Official README default.
+    batch_size: 64
+    learning_rate: 0.005
+    patience: 3
+    itr: 1

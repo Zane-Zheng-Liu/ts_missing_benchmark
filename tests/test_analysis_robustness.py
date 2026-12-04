@@ -9,7 +9,7 @@ import pandas as pd
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_ROOT = PROJECT_ROOT / "exp"
+SRC_ROOT = PROJECT_ROOT
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
@@ -69,7 +69,7 @@ class AnalysisRobustnessTests(unittest.TestCase):
                     "series_id": "OT",
                     "protocol_type": "fixed_imputer_forecasting",
                     "imputer": "zero",
-                    "model_name": "timer",
+                    "model_name": "placeholder_model",
                     "lookback": 96,
                     "horizon": 96,
                     "missing_mechanism": "point",

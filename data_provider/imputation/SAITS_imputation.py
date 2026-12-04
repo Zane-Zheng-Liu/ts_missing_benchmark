@@ -8,6 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from data_provider.time_axis import assert_unique_timestamps
 from pypots.imputation import SAITS
 
 from imputation_torch_device import resolve_torch_device, seed_torch, validate_torch_device
@@ -186,7 +188,19 @@ def impute_csv(
     verbose: bool,
 ) -> dict:
     df = pd.read_csv(src, low_memory=False)
+    if TIME_COL in df.columns:
+        assert_unique_timestamps(df, time_col=TIME_COL, source=src)
     data_cols = [c for c in df.columns if c != TIME_COL] if TIME_COL in df.columns else list(df.columns)
+    # Text metadata columns (e.g. Human_Activity sequence/activity) are all-NaN
+    # after numeric coercion; SAITS would invent them as fake channels.
+    non_numeric = [
+        c for c in data_cols
+        if (pd.to_numeric(df[c], errors="coerce").isna() & df[c].notna()).any()
+    ]
+    if non_numeric:
+        print(f"drop non-numeric columns {non_numeric} from {src.name}", flush=True)
+        df = df.drop(columns=non_numeric)
+        data_cols = [c for c in data_cols if c not in non_numeric]
 
     missing_before = int(df[data_cols].isna().to_numpy().sum()) if data_cols else 0
     if data_cols:
@@ -214,6 +228,8 @@ def impute_csv(
 
     missing_after = int(df[data_cols].isna().to_numpy().sum()) if data_cols else 0
 
+    if TIME_COL in df.columns:
+        assert_unique_timestamps(df, time_col=TIME_COL, source=dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(dst, index=False)
 
@@ -240,6 +256,8 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--verbose-model", action="store_true")
+    parser.add_argument("--source-root", type=Path, default=SOURCE_ROOT)
+    parser.add_argument("--target-root", type=Path, default=TARGET_ROOT)
     parser.add_argument(
         "--limit-files",
         type=int,
@@ -247,25 +265,27 @@ def main() -> int:
         help="Optional debug limit; 0 means all files.",
     )
     args = parser.parse_args()
+    source_root = args.source_root
+    target_root = args.target_root
 
     if args.d_model % args.n_heads != 0:
         raise SystemExit("--d-model must be divisible by --n-heads")
     if args.window_size <= 0 or args.stride <= 0:
         raise SystemExit("--window-size and --stride must be positive")
 
-    if not SOURCE_ROOT.exists():
-        raise SystemExit(f"Source directory not found: {SOURCE_ROOT}")
+    if not source_root.exists():
+        raise SystemExit(f"Source directory not found: {source_root}")
 
-    sources = sorted(SOURCE_ROOT.rglob("*.csv"))
+    sources = sorted(source_root.rglob("*.csv"))
     if not sources:
-        raise SystemExit(f"No CSV files found under {SOURCE_ROOT}")
+        raise SystemExit(f"No CSV files found under {source_root}")
     if args.limit_files > 0:
         sources = sources[: args.limit_files]
 
     device = resolve_torch_device(args.device)
     validate_torch_device(device)
-    print(f"source: {SOURCE_ROOT}")
-    print(f"target: {TARGET_ROOT}")
+    print(f"source: {source_root}")
+    print(f"target: {target_root}")
     print(
         "params: "
         f"window_size={args.window_size}, stride={args.stride}, "
@@ -279,8 +299,8 @@ def main() -> int:
     total_filled = 0
     total_remaining = 0
     for file_idx, src in enumerate(sources):
-        rel = src.relative_to(SOURCE_ROOT)
-        dst = TARGET_ROOT / rel
+        rel = src.relative_to(source_root)
+        dst = target_root / rel
         if dst.exists() and not args.overwrite:
             raise SystemExit(
                 f"Refusing to overwrite {dst}. Use --overwrite to replace outputs."

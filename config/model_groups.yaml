@@ -1,0 +1,104 @@
+# Forecasting model groups for missing time-series forecasting benchmark.
+# Imputation methods are preprocessing steps (precomputed CSV variants), NOT forecasting models.
+
+missing_aware_forecasting_models:
+  description: >
+    Models that can forecast directly from values with NaN / observed mask.
+    Use preprocess_missing/without_imputation/ or dataset_with_natural_missing/ CSVs.
+  count: 6
+  handles_missing_input: true
+  input_mode: value_with_observed_mask_or_nan
+  models:
+    - id: channel_tokenformer
+      display_name: Channel TokenFormer
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.channel_tokenformer.ChannelTokenFormerAdapter
+    - id: astg
+      display_name: ASTGI
+      adapter: ts_missing_benchmark.forecasting.adapters.astgi.ASTGIAdapter
+      status: active
+    - id: moses
+      display_name: MOSES
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.moses.MOSESAdapter
+    - id: timeperceiver
+      display_name: TimePerceiver
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.timeperceiver.TimePerceiverAdapter
+    - id: ode_rnn
+      display_name: ODE-RNN
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.ode_rnn.ODERNNAdapter
+    - id: s4m
+      display_name: S4M
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.s4m.S4MAdapter
+non_missing_forecasting_models:
+  description: >
+    Standard forecasting models that cannot consume NaN directly.
+    Must load precomputed imputed CSVs from preprocess_missing/{method}_imputation/.
+  count: 15
+  handles_missing_input: false
+  requires_precomputed_imputation: true
+  input_mode: imputed_values_only
+  models:
+    - id: patchtst
+      display_name: PatchTST
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.patchtst.PatchTSTAdapter
+    - id: itransformer
+      display_name: iTransformer
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.itransformer.iTransformerAdapter
+    - id: timesnet
+      display_name: TimesNet
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.timesnet.TimesNetAdapter
+    - id: dlinear
+      display_name: DLinear
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.dlinear.DLinearAdapter
+    - id: timemixer
+      display_name: TimeMixer
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.timemixer.TimeMixerAdapter
+    - id: softs
+      display_name: SOFTS
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.softs.SOFTSAdapter
+    - id: mixlinear
+      display_name: MixLinear
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.mixlinear.MixLinearAdapter
+    - id: srsnet
+      display_name: SRSNet
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.srsnet.SRSNetAdapter
+    - id: timebridge
+      display_name: TimeBridge
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.timebridge.TimeBridgeAdapter
+    - id: vpnet
+      display_name: VPNet
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.vpnet.VPNetAdapter
+    - id: phat
+      display_name: PHAT
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.phat.PHATAdapter
+    - id: sempo
+      display_name: SEMPO
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.sempo.SEMPOAdapter
+    - id: condygnet
+      display_name: ConDyGNet
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.condygnet.ConDyGNetAdapter
+    - id: cgtfra
+      display_name: CGTFra
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.cgtfra.CGTFraAdapter
+    - id: timees
+      display_name: TimeES
+      status: active
+      adapter: ts_missing_benchmark.forecasting.adapters.timees.TimeESAdapter
