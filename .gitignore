@@ -42,3 +42,9 @@ _exp3_upload_stage/
 /exp6_records.tar.gz
 /exp6_ha_v2_records.tar.gz
 /*.tgz
+
+# Third-party repositories
+/external/
+
+# Local audit notes
+/naming_audit_report.md
